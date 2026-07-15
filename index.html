@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Base64 Studio — encode & decode</title>
+<style>
+:root{--bg:#0a0e14;--pnl:#111a24;--pnl2:#0d141c;--line:#1f2d3a;--fg:#e6f0f7;--dim:#8299ab;--neon:#39ff14;--cyan:#00e5ff;--red:#ff3b6b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#12202c,var(--bg));color:var(--fg);font:15px/1.55 ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:900px;margin:0 auto;padding:28px 18px 60px}
+header.top{display:flex;align-items:center;gap:12px}
+header.top h1{font:700 1.5rem/1 ui-monospace,Menlo,Consolas,monospace;margin:0}
+.tag{color:var(--dim);margin:4px 0 22px}
+.card{background:linear-gradient(180deg,var(--pnl),var(--pnl2));border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);margin:0 0 6px}
+textarea{width:100%;background:#070d13;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;outline:none;resize:vertical;min-height:120px}
+textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.12)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.btn{cursor:pointer;background:#0e1a24;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:9px 14px;font-weight:600;font-size:.86rem}
+.btn:hover{border-color:var(--cyan)}
+.btn.go{background:linear-gradient(90deg,var(--neon),var(--cyan));color:#04120b;border:none}
+.opt{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:.85rem;cursor:pointer}
+.muted{color:var(--dim);font-size:.8rem}
+.drop{border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--dim);margin-top:6px}
+.drop.hot{border-color:var(--cyan);color:var(--cyan)}
+.foot{color:var(--dim);font-size:.78rem;text-align:center;margin-top:30px}.foot a{color:var(--cyan)}
+::selection{background:var(--cyan);color:#04120b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><span style="font-size:1.6rem">🧬</span><h1>Base64 Studio</h1></header>
+  <p class="tag">Encode & decode Base64 for text and files — with a URL-safe toggle. All local.</p>
+
+  <div class="card">
+    <label>Plain text</label>
+    <textarea id="plain" placeholder="Type text to encode…">Hello, Base64! 👋</textarea>
+    <div class="row">
+      <button class="btn go" onclick="enc()">↓ Encode ↓</button>
+      <button class="btn" onclick="dec()">↑ Decode ↑</button>
+      <label class="opt"><input type="checkbox" id="urlsafe" onchange="enc()"> URL-safe alphabet</label>
+      <span class="muted" id="counts"></span>
+    </div>
+    <label>Base64</label>
+    <textarea id="b64" placeholder="…or paste Base64 to decode"></textarea>
+  </div>
+
+  <div class="card">
+    <label>File → Base64 / data URI</label>
+    <div class="drop" id="drop">drop a file here (image, binary…) — stays on your device</div>
+    <div class="row"><button class="btn" onclick="copyDU()" id="dubtn" disabled>Copy data URI</button><span class="muted" id="finfo"></span></div>
+  </div>
+
+  <p class="foot">Private & offline · <a href="https://github.com/MrZXN777/base64-studio">source</a></p>
+</div>
+<script>
+const plain=document.getElementById('plain'), b64=document.getElementById('b64'), counts=document.getElementById('counts');
+function safe(s){return document.getElementById('urlsafe').checked ? s.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'') : s;}
+function unsafe(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return s;}
+function enc(){
+  try{
+    const bytes=new TextEncoder().encode(plain.value);
+    let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b));
+    b64.value=safe(btoa(bin));
+    counts.textContent=`${bytes.length} bytes → ${b64.value.length} chars`;
+  }catch(e){b64.value='⚠ '+e.message;}
+}
+function dec(){
+  try{
+    const bin=atob(unsafe(b64.value.trim()));
+    const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    plain.value=new TextDecoder().decode(bytes);
+    counts.textContent=`${b64.value.length} chars → ${bytes.length} bytes`;
+  }catch(e){plain.value='⚠ invalid Base64';}
+}
+let dataURI='';
+const drop=document.getElementById('drop');
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('hot');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('hot');}));
+drop.addEventListener('drop',ev=>{
+  const f=ev.dataTransfer.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{dataURI=r.result;document.getElementById('dubtn').disabled=false;
+    document.getElementById('finfo').textContent=`${f.name} · ${f.size.toLocaleString()} bytes · ${dataURI.length.toLocaleString()} chars`;};
+  r.readAsDataURL(f);
+});
+function copyDU(){navigator.clipboard.writeText(dataURI);}
+enc();
+</script>
+</body>
+</html>
